@@ -5,6 +5,7 @@ import styles2 from "./VerifyPhone.module.css";
 import { BASE_URL } from "../api/config";
 import { saveSignupDraft, clearSignupDraft } from "../api/signupDraft";
 import { postJson } from "../api/errors";
+import { MIN_PASSWORD, isUsernameTaken, needsCodeAgain, signupError } from "../api/signupErrors";
 import { useTranslation } from "react-i18next";
 import FlowerProgress from "./FlowerProgress";
 import { startSession } from "../api/session";
@@ -24,14 +25,18 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
     async function SignUp() {
       setError("");
 
+      // Without the space a phone keyboard adds after a suggested word -
+      // kept that way for the code screen and the account itself.
+      const name = username.trim();
+      const mail = email.trim();
+      const phone = phoneNumber.trim();
+
       // Clear, instant client-side validation before hitting the server.
-      if (!username.trim()) return setError("Please enter a username.");
-      if (!email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-        return setError("Please enter a valid email address.");
-      if (!password || password.length < 6)
-        return setError("Password must be at least 6 characters.");
-      if (!phoneNumber.trim() || !/^\+?[0-9\s-]{7,}$/.test(phoneNumber.trim()))
-        return setError("Please enter a valid phone number, including country code (e.g. +33…).");
+      if (!name) return setError(t("signupErrors.usernameMissing"));
+      if (!mail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return setError(t("signupErrors.emailInvalid"));
+      // The server's rule: 8 characters.
+      if (password.length < MIN_PASSWORD) return setError(t("signupErrors.passwordShort"));
+      if (!phone || !/^\+?[0-9\s-]{7,}$/.test(phone)) return setError(t("signupErrors.phoneInvalid"));
 
       const today = new Date();
       const birth = new Date(dateOfBirth);
@@ -43,10 +48,10 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
           ? 1
           : 0);
       if (!dateOfBirth || isNaN(birth.getTime())) {
-        return setError("Please enter your date of birth.");
+        return setError(t("signupErrors.dobMissing"));
       }
       if (age < 18) {
-        return setError("You must be at least 18 years old to sign up.");
+        return setError(t("signupErrors.tooYoung"));
       }
 
       setSubmitting(true);
@@ -54,23 +59,26 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          username: username.trim(),
-          email: email.trim(),
+          username: name,
+          email: mail,
           password: password,
-          phone_number: phoneNumber.trim(),
+          phone_number: phone,
           date_of_birth: dateOfBirth,
         }),
       });
       setSubmitting(false);
 
       if (!result.ok) {
-        setError(result.message);
+        setError(signupError(result.message, t));
         return;
       }
+      setUsername(name);
+      setEmail(mail);
+      setPhoneNumber(phone);
       // The account doesn't exist yet and there's no token until the
       // OTP is verified - save just enough (no password) to resume
       // straight at the verification screen if the user leaves now.
-      saveSignupDraft({ stage: "verify_otp", username, email, phoneNumber, dateOfBirth });
+      saveSignupDraft({ stage: "verify_otp", username: name, email: mail, phoneNumber: phone, dateOfBirth });
       setVerified((c) => !c);
       startSession(result.data.access_token);
     }
@@ -90,7 +98,7 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
           {error !== "" && (
             <span className={styles.error}>{error.toString()}</span>
           )}
-          <p className={styles.requiredNote}>All fields are required.</p>
+          <p className={styles.requiredNote}>{t("signupFlow.allRequired")}</p>
           <div className={styles.group}>
             <label>{t("signup.name")} <span className={styles.req}>*</span></label>
             <input
@@ -98,7 +106,7 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
               value={username}
               required
               autoCapitalize="none"
-              placeholder="e.g. sofia_martin"
+              placeholder={t("signupFlow.usernamePlaceholder")}
               onChange={(e) => setUsername(e.target.value)}
             ></input>
           </div>
@@ -119,8 +127,8 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
                 type={showPassword ? "text" : "password"}
                 value={password}
                 required
-                minLength={6}
-                placeholder="At least 6 characters"
+                minLength={MIN_PASSWORD}
+                placeholder={t("signupFlow.passwordPlaceholder")}
                 onChange={(e) => setPassword(e.target.value)}
               />
               <button type="button" className={styles.eyeBtn} onClick={() => setShowPassword((v) => !v)}>
@@ -134,7 +142,7 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
               type="tel"
               value={phoneNumber}
               required
-              placeholder="+33 6 12 34 56 78 (with country code)"
+              placeholder={t("signupFlow.phonePlaceholder")}
               onChange={(e) => setPhoneNumber(e.target.value)}
             ></input>
           </div>
@@ -147,11 +155,11 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
               placeholder="YYYY-MM-DD"
               onChange={(e) => setDateOfBirth(e.target.value)}
             ></input>
-            <small className={styles.hint}>You must be 18 or older.</small>
+            <small className={styles.hint}>{t("signupFlow.adultHint")}</small>
           </div>
           <div className={styles.registerform}>
             <button onClick={(e) => FormHandler(e)} disabled={submitting}>
-              {submitting ? "Sending code…" : t("signup.button")}
+              {submitting ? t("signupFlow.sendingCode") : t("signup.button")}
             </button>
           </div>
           <p style={{ textAlign: "center", fontSize: "12px", color: "#888", marginTop: "12px" }}>
@@ -172,6 +180,7 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
           password={password}
           phoneNumber={phoneNumber}
           dateOfBirth={dateOfBirth}
+          error={error}
           setError={setError}
           setRegistered={setRegistered}
         />
@@ -186,6 +195,7 @@ function VerificationForm({
   password,
   phoneNumber,
   dateOfBirth,
+  error,
   setError,
   setRegistered,
 }) {
@@ -200,15 +210,24 @@ function VerificationForm({
   const [editingEmail, setEditingEmail] = useState(false);
   const [emailDraft, setEmailDraft] = useState(email);
   const [savingEmail, setSavingEmail] = useState(false);
+  // The code was accepted, but making the account failed: trying again
+  // doesn't need the code a second time.
+  const [emailConfirmed, setEmailConfirmed] = useState(false);
+  // Someone took the username in the meantime: another one, picked here.
+  const [nameTaken, setNameTaken] = useState(false);
+  const [newName, setNewName] = useState("");
+  // Drafts saved by older versions could still hold a stray space.
+  const mail = email.trim();
+  const phone = phoneNumber.trim();
 
   async function handleChangeEmail() {
     if (savingEmail) return;
     setError("");
     const next = emailDraft.trim();
     if (!next || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(next)) {
-      return setError("Please enter a valid email address.");
+      return setError(t("signupErrors.emailInvalid"));
     }
-    if (next.toLowerCase() === email.trim().toLowerCase()) {
+    if (next.toLowerCase() === mail.toLowerCase()) {
       setEditingEmail(false);
       return;
     }
@@ -219,18 +238,19 @@ function VerificationForm({
       "/user/resend_email?email=" +
       encodeURIComponent(next) +
       "&phone_number=" +
-      encodeURIComponent(phoneNumber);
+      encodeURIComponent(phone);
     const result = await postJson(url, { method: "POST" });
     setSavingEmail(false);
 
     if (!result.ok) {
-      return setError(result.message);
+      return setError(signupError(result.message, t));
     }
 
     // Point the rest of the flow (verify + account creation) at the new
     // address, and keep the resume draft in sync.
     setEmail(next);
-    saveSignupDraft({ stage: "verify_otp", username, email: next, phoneNumber, dateOfBirth });
+    setEmailConfirmed(false);
+    saveSignupDraft({ stage: "verify_otp", username, email: next, phoneNumber: phone, dateOfBirth });
     setEditingEmail(false);
     setCode("");
     setResendState("sent");
@@ -239,49 +259,53 @@ function VerificationForm({
   async function handleResend() {
     if (resendState === "sending" || cooldown > 0) return;
     setResendState("sending");
-    try {
-      const url = BASE_URL + "/user/resend_email?email=" + encodeURIComponent(email) + "&phone_number=" + encodeURIComponent(phoneNumber);
-      const resp = await fetch(url, { method: "POST" });
-      if (!resp.ok) {
-        const body = await resp.json().catch(() => ({}));
-        throw new Error(body.detail || "Failed to resend");
-      }
-      setResendState("sent");
-      let s = 60;
-      setCooldown(s);
-      const timer = setInterval(() => {
-        s -= 1;
-        setCooldown(s);
-        if (s <= 0) { clearInterval(timer); setResendState("idle"); }
-      }, 1000);
-    } catch (err) {
+    setError("");
+    const url = BASE_URL + "/user/resend_email?email=" + encodeURIComponent(mail) + "&phone_number=" + encodeURIComponent(phone);
+    const result = await postJson(url, { method: "POST" });
+    if (!result.ok) {
       setResendState("error");
-      setError(err.message || "Could not resend code. Please try again.");
+      setError(result.message ? signupError(result.message, t) : t("signupErrors.resendFailed"));
+      return;
     }
+    setResendState("sent");
+    setEmailConfirmed(false);
+    let s = 60;
+    setCooldown(s);
+    const timer = setInterval(() => {
+      s -= 1;
+      setCooldown(s);
+      if (s <= 0) { clearInterval(timer); setResendState("idle"); }
+    }, 1000);
   }
 
   const SignUp = async () => {
+    if (submitting) return;
     setError("");
     const effectivePassword = password || passwordInput;
+    const name = (nameTaken ? newName : username).trim();
 
-    if (!code.trim() || code.trim().length < 6) {
-      return setError("Please enter the 6-digit code we sent you.");
+    if (!emailConfirmed && code.trim().length < 6) {
+      return setError(t("signupErrors.codeMissing"));
     }
-    if (needsPassword && (!passwordInput || passwordInput.length < 6)) {
-      return setError("Please re-enter your password (at least 6 characters).");
+    if (needsPassword && passwordInput.length < MIN_PASSWORD) {
+      return setError(t("signupErrors.passwordReenter"));
     }
+    if (!name) return setError(t("signupErrors.usernameMissing"));
 
     setSubmitting(true);
 
-    // Step 1 — confirm the emailed OTP.
-    const verifyResult = await postJson(`${BASE_URL}/user/verify-email`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ phone_number: phoneNumber, otp: code.trim(), email }),
-    });
-    if (!verifyResult.ok) {
-      setSubmitting(false);
-      return setError(verifyResult.message);
+    // Step 1 — confirm the emailed OTP (once).
+    if (!emailConfirmed) {
+      const verifyResult = await postJson(`${BASE_URL}/user/verify-email`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ phone_number: phone, otp: code.trim(), email: mail }),
+      });
+      if (!verifyResult.ok) {
+        setSubmitting(false);
+        return setError(signupError(verifyResult.message, t));
+      }
+      setEmailConfirmed(true);
     }
 
     // Step 2 — create the account now that the email is verified.
@@ -289,21 +313,33 @@ function VerificationForm({
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        username,
-        email,
+        username: name,
+        email: mail,
         password: effectivePassword,
-        phone_number: phoneNumber,
+        phone_number: phone,
         date_of_birth: dateOfBirth,
       }),
     });
     setSubmitting(false);
     if (!createResult.ok) {
-      return setError(createResult.message);
+      if (isUsernameTaken(createResult.message)) {
+        setNameTaken(true);
+        setNewName(name);
+        return setError(t("signupErrors.usernameTakenLate"));
+      }
+      // Too long since the code was entered: it's needed again.
+      if (needsCodeAgain(createResult.message)) {
+        setEmailConfirmed(false);
+        setCode("");
+      }
+      return setError(signupError(createResult.message, t));
     }
 
+    // Logged in first, so the account is never made without the browser
+    // knowing it.
+    startSession(createResult.data.access_token);
     clearSignupDraft();
     setRegistered((c) => !c);
-    startSession(createResult.data.access_token);
   };
   return (
     <div className={styles2.container}>
@@ -314,9 +350,14 @@ function VerificationForm({
 
         <p className={styles2.subtitle}>{t("verify.subtitle")}</p>
 
+        {/* A wrong or expired code, no connection...: said here, where they are. */}
+        {error !== "" && (
+          <span className={styles.error} role="alert">{error.toString()}</span>
+        )}
+
         {editingEmail ? (
           <div className={styles.emailEditBox}>
-            <label className={styles.emailEditLabel}>Send the code to</label>
+            <label className={styles.emailEditLabel}>{t("signupFlow.sendTo")}</label>
             <input
               className={styles.emailInput}
               type="email"
@@ -331,7 +372,7 @@ function VerificationForm({
                 className={styles.emailCancelBtn}
                 onClick={() => { setEmailDraft(email); setEditingEmail(false); }}
               >
-                Cancel
+                {t("signupFlow.cancel")}
               </button>
               <button
                 type="button"
@@ -339,7 +380,7 @@ function VerificationForm({
                 onClick={handleChangeEmail}
                 disabled={savingEmail}
               >
-                {savingEmail ? "Sending…" : "Send new code"}
+                {savingEmail ? t("signupFlow.sending") : t("signupFlow.sendNewCode")}
               </button>
             </div>
           </div>
@@ -351,7 +392,7 @@ function VerificationForm({
               className={styles.emailChangeLink}
               onClick={() => { setEmailDraft(email); setEditingEmail(true); }}
             >
-              Change
+              {t("signupFlow.change")}
             </button>
           </p>
         )}
@@ -361,6 +402,8 @@ function VerificationForm({
           placeholder="••••••"
           value={code}
           maxLength={6}
+          inputMode="numeric"
+          autoComplete="one-time-code"
           onChange={(e) => setCode(e.target.value)}
         />
 
@@ -374,8 +417,20 @@ function VerificationForm({
           />
         )}
 
+        {nameTaken && (
+          <input
+            className={styles2.input}
+            type="text"
+            autoCapitalize="none"
+            placeholder={t("signupFlow.newUsername")}
+            value={newName}
+            onChange={(e) => setNewName(e.target.value)}
+            autoFocus
+          />
+        )}
+
         <button className={styles2.button} onClick={SignUp} disabled={submitting}>
-          {submitting ? "Verifying…" : t("verify.button")}
+          {submitting ? t("signupFlow.verifying") : t("verify.button")}
         </button>
 
         <div className={styles2.footerText}>

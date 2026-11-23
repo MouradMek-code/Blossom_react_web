@@ -845,15 +845,16 @@ function DateSpots() {
             >
               {t("dateSpots.allCategories")}
             </button>
-            {(promoSpots.length > 0 || promoOnly) && (
-              <button
-                type="button"
-                className={`${styles.chip} ${styles.chipSmall} ${styles.chipGift} ${promoOnly ? styles.chipGiftOn : ""}`}
-                onClick={() => setPromoOnly((on) => !on)}
-              >
-                {t("dateSpots.filterGifts")} · {promoSpots.length}
-              </button>
-            )}
+            {/* Always there, first after "All" - also while the spots load
+                and where no café has a gift yet. */}
+            <button
+              type="button"
+              className={`${styles.chip} ${styles.chipSmall} ${styles.chipGift} ${promoOnly ? styles.chipGiftOn : ""}`}
+              onClick={() => setPromoOnly((on) => !on)}
+            >
+              {t("dateSpots.filterGifts")}
+              {!loading && promoSpots.length > 0 && ` · ${promoSpots.length}`}
+            </button>
             {CATEGORIES.map((c) => (
               <button
                 type="button"

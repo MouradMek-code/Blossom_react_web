@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import FormSignUp from "../components/FormSignUp";
 import PageNav from "../components/PageNav";
 import styles from "./Homepage.module.css";
+import own from "./SignUp.module.css";
 import StartProfile from "../components/StartProfile";
 import MultiImageUpload from "../components/MultiImageUpload";
 import Localisation from "../components/Localisation";
@@ -32,6 +33,12 @@ function SignUp() {
   const [resumeIndex, setResumeIndex] = useState(0);
   const [resumeAutoStart, setResumeAutoStart] = useState(false);
   const [prefill, setPrefill] = useState(null);
+  // Making the profile after the last question: "" while it goes, or what
+  // failed ("profile" / "languages"); each "Try again" bumps the attempt.
+  const [createFailed, setCreateFailed] = useState("");
+  const [createAttempt, setCreateAttempt] = useState(0);
+  const [profileMade, setProfileMade] = useState(false);
+  const savedLanguages = useRef(new Set());
 
   const token = getAuth("token");
   const istokenundefined = token === undefined || token === null || token === "undefined";
@@ -95,45 +102,58 @@ function SignUp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const CreateLanguage = useCallback(async () => {
-    await Promise.all(
-      answer?.language_name.map((ln) =>
-        fetch(`${BASE_URL}/profile_language`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            language_name: ln,
-          }),
-        }),
-      ),
+  // Spoken and learning languages. Each one the server confirmed is
+  // remembered, so "Try again" only sends the ones that failed.
+  const SaveLanguages = useCallback(async () => {
+    const jobs = [
+      ...(answer?.language_name || []).map((name) => ["profile_language", name]),
+      ...(answer?.learning_language_name || []).map((name) => ["profile_learning_language", name]),
+    ].filter(([path, name]) => !savedLanguages.current.has(`${path}:${name}`));
+    const results = await Promise.all(
+      jobs.map(async ([path, name]) => {
+        try {
+          const resp = await fetch(`${BASE_URL}/${path}`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${getAuth("token")}`,
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ language_name: name }),
+          });
+          if (resp.ok) savedLanguages.current.add(`${path}:${name}`);
+          return resp.ok;
+        } catch {
+          return false;
+        }
+      }),
     );
-  }, [answer, token]);
+    return results.every(Boolean);
+  }, [answer]);
 
-  const CreateLearningLanguage = useCallback(async () => {
-    const langs = answer?.learning_language_name || [];
-    if (langs.length === 0) return;
-    await Promise.all(
-      langs.map((ln) =>
-        fetch(`${BASE_URL}/profile_learning_language`, {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${token}`,
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ language_name: ln }),
-        }),
-      ),
-    );
-  }, [answer, token]);
-
+  // "ok", "removed" (a country Blossom isn't open to), "expired" (logged
+  // out) or "failed" (no connection, server trouble - try again).
   const CreateProfile = useCallback(async () => {
-    const resp = await fetch(`${BASE_URL}/profile`, {
+    const auth = { Authorization: `Bearer ${getAuth("token")}` };
+    // The profile already on the server (the answer to a first try got
+    // lost on the way): found, it counts as made.
+    async function findSaved() {
+      try {
+        const resp = await fetch(`${BASE_URL}/profile`, { headers: auth });
+        if (resp.status !== 200) return false;
+        const profile = await resp.json();
+        if (!profile?.id) return false;
+        setAuth("profile_id", profile.id);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+    let resp;
+    try {
+      resp = await fetch(`${BASE_URL}/profile`, {
       method: "POST",
       headers: {
-        Authorization: `Bearer ${token}`,
+        ...auth,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({
@@ -162,44 +182,87 @@ function SignUp() {
         // India's time zone means the account is removed (server).
         timezone: browserTimezone(),
       }),
-    });
+      });
+    } catch {
+      return (await findSaved()) ? "ok" : "failed";
+    }
     // From a country Blossom isn't open to: the server removed the account.
-    if (resp.status === 403) return false;
-    const data = await resp.json();
-    setAuth("profile_id", data.id);
-    return true;
-  }, [answer, token]);
+    if (resp.status === 403) return "removed";
+    if (resp.status === 401) return "expired";
+    if (resp.ok) {
+      const data = await resp.json().catch(() => null);
+      if (data?.id) {
+        setAuth("profile_id", data.id);
+        return "ok";
+      }
+    }
+    return (await findSaved()) ? "ok" : "failed";
+  }, [answer]);
 
+  // The answers are on the server: on to the photos.
+  const goToPhotos = useCallback(() => {
+    setCreateFailed("");
+    // The profile now exists, so the nav should switch to the logged-in
+    // links. Set it here rather than only when a photo is picked, so a
+    // user who skips photos doesn't end up seeing "Login" afterwards.
+    setAuth("profilecreated", "yes");
+    setPhoto(true);
+    setQuestionEnded(false);
+    clearSignupDraft();
+  }, []);
+
+  // After the last question: the profile, then the languages. Nothing is
+  // lost when either fails - a message, "Try again", and the answers stay
+  // saved in the tab until the profile is made.
   useEffect(() => {
+    if (!questionEnded || istokenundefined) return undefined;
+    let gone = false;
     async function submit() {
-      if (questionEnded && !istokenundefined) {
-        if (!(await CreateProfile())) {
+      setCreateFailed("");
+      if (!profileMade) {
+        const outcome = await CreateProfile();
+        if (gone) return;
+        if (outcome === "removed") {
           clearSession();
           window.alert(`${t("location.removedTitle")}\n\n${t("location.removedText")}`);
           window.location.assign("/");
           return;
         }
-        // The profile now exists, so the nav should switch to the logged-in
-        // links. Set it here rather than only when a photo is picked, so a
-        // user who skips photos doesn't end up seeing "Login" afterwards.
-        setAuth("profilecreated", "yes");
-        setPhoto(true);
-        setQuestionEnded(false);
-        clearSignupDraft();
-        CreateLanguage();
-        CreateLearningLanguage();
+        if (outcome === "expired") {
+          clearSession();
+          window.location.assign("/login");
+          return;
+        }
+        if (outcome !== "ok") {
+          setCreateFailed("profile");
+          return;
+        }
+        setProfileMade(true);
       }
+      const languagesSaved = await SaveLanguages();
+      if (gone) return;
+      if (!languagesSaved) {
+        setCreateFailed("languages");
+        return;
+      }
+      goToPhotos();
     }
     submit();
-  }, [
-    questionEnded,
-    setPhoto,
-    CreateProfile,
-    CreateLearningLanguage,
-    CreateLanguage,
-    istokenundefined,
-    t,
-  ]);
+    return () => {
+      gone = true;
+    };
+    // Runs once per finished questionnaire, and again on each "Try again".
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [questionEnded, createAttempt]);
+
+  // The server refused the answers, or they want to change one: back to the
+  // first question, every answer still filled in.
+  function changeAnswers() {
+    setCreateFailed("");
+    setResumeIndex(0);
+    setResumeAutoStart(true);
+    setQuestionEnded(false);
+  }
 
   if (checkingResume) {
     return (
@@ -250,6 +313,32 @@ function SignUp() {
             autoStart={resumeAutoStart}
           />
         )}
+      {questionEnded === true && photos === false && (
+        <div className={own.saving} role="status">
+          {createFailed ? (
+            <>
+              <p className={own.savingText}>
+                {createFailed === "languages" ? t("signupFlow.languagesFailed") : t("signupFlow.profileFailed")}
+              </p>
+              <button type="button" className={own.savingButton} onClick={() => setCreateAttempt((n) => n + 1)}>
+                {t("signupFlow.tryAgain")}
+              </button>
+              <button
+                type="button"
+                className={own.savingLink}
+                onClick={createFailed === "languages" ? goToPhotos : changeAnswers}
+              >
+                {createFailed === "languages" ? t("signupFlow.continueWithout") : t("signupFlow.changeAnswers")}
+              </button>
+            </>
+          ) : (
+            <>
+              <span className={own.spinner} aria-hidden="true" />
+              <p className={own.savingText}>{t("signupFlow.savingProfile")}</p>
+            </>
+          )}
+        </div>
+      )}
       {photos === true && <MultiImageUpload />}
     </div>
     <Footer />
