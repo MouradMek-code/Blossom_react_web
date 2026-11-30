@@ -25,7 +25,8 @@
     "trustLine": "她永远先迈出第一步 💌",
     "carousel": "爱情属于每个人 🌸",
     "langBadge": "🌍 新功能 · 语言学习约会",
-    "ctaSpots": "浏览约会地点"
+    "ctaSpots": "浏览约会地点",
+    "ctaContinue": "继续注册 ❤️"
   },
   "login": {
     "title": "登录",
@@ -373,7 +374,18 @@
     "photoReport": "举报",
     "photoClose": "关闭",
     "photoOpen": "打开照片",
-    "newBelow": "新消息"
+    "newBelow": "新消息",
+    "reply": "回复",
+    "replyingTo": "回复{{name}}",
+    "replyCancel": "取消回复",
+    "replyMissing": "消息已不可用",
+    "react": "回应",
+    "reactFailed": "无法添加回应，请重试。",
+    "reactionLabel": "回应 {{emoji}}",
+    "nudgeTitle": "你们好像很聊得来 💬",
+    "nudgeText": "要不要和{{name}}见一面？推荐一个约会地点吧，有些还为你们准备了小礼物 🎁",
+    "nudgeButton": "推荐地点",
+    "nudgeLater": "以后再说"
   },
   "location": {
     "title": "你住在哪里？",
@@ -471,7 +483,13 @@
     "emptyTitle": "你已经看完所有人了！",
     "emptyText": "每天都有新人加入。刷新看看谁是新来的。",
     "noMatchTitle": "没有符合筛选条件的人",
-    "noMatchText": "试着放宽条件——筛选越少，能看到的人越多。"
+    "noMatchText": "试着放宽条件——筛选越少，能看到的人越多。",
+    "lang_exchange": "✨ 完美互换：你教{{teach}}，{{name}}教{{learn}}",
+    "lang_teach": "🎓 {{name}}正在学{{teach}}，正好是你会说的语言",
+    "lang_learn": "🎓 {{name}}会说{{learn}}，正好是你在学的语言",
+    "lang_shared": "🗣️ 你们都会说{{shared}}",
+    "pass": "跳过",
+    "undoLabel": "找回刚才跳过的人"
   },
   "connection": {
     "question": "你来 Blossom 是为了什么？",

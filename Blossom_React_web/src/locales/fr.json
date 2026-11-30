@@ -25,7 +25,8 @@
     "trustLine": "Où elle fait toujours le premier pas 💌",
     "carousel": "L'amour touche tout le monde 🌸",
     "langBadge": "🌍 NOUVEAU · Rencontres par langue",
-    "ctaSpots": "Découvrir les spots"
+    "ctaSpots": "Découvrir les spots",
+    "ctaContinue": "Reprendre mon inscription ❤️"
   },
   "login": {
     "title": "CONNEXION",
@@ -373,7 +374,18 @@
     "photoReport": "Signaler",
     "photoClose": "Fermer",
     "photoOpen": "Ouvrir la photo",
-    "newBelow": "Nouveaux messages"
+    "newBelow": "Nouveaux messages",
+    "reply": "Répondre",
+    "replyingTo": "Réponse à {{name}}",
+    "replyCancel": "Annuler la réponse",
+    "replyMissing": "Message indisponible",
+    "react": "Réagir",
+    "reactFailed": "Impossible d'ajouter votre réaction. Veuillez réessayer.",
+    "reactionLabel": "Réaction {{emoji}}",
+    "nudgeTitle": "Le courant a l'air de passer 💬",
+    "nudgeText": "Et si vous rencontriez {{name}} ? Proposez un lieu de rendez-vous. Certains offrent un petit cadeau à vous deux 🎁",
+    "nudgeButton": "Proposer un lieu",
+    "nudgeLater": "Pas maintenant"
   },
   "location": {
     "title": "Où habitez-vous ?",
@@ -471,7 +483,13 @@
     "emptyTitle": "Vous avez vu tout le monde !",
     "emptyText": "De nouvelles personnes arrivent chaque jour. Actualisez pour voir les nouveaux.",
     "noMatchTitle": "Personne ne correspond à vos filtres",
-    "noMatchText": "Élargissez votre recherche : avec moins de filtres, plus de personnes apparaissent."
+    "noMatchText": "Élargissez votre recherche : avec moins de filtres, plus de personnes apparaissent.",
+    "lang_exchange": "✨ Échange parfait : {{teach}} de votre côté, {{learn}} du côté de {{name}}",
+    "lang_teach": "🎓 {{name}} apprend {{teach}}, une langue que vous parlez",
+    "lang_learn": "🎓 {{name}} parle {{learn}}, une langue que vous apprenez",
+    "lang_shared": "🗣️ Vous parlez tous les deux {{shared}}",
+    "pass": "Passer",
+    "undoLabel": "Revenir au dernier profil passé"
   },
   "connection": {
     "question": "Qu'est-ce qui vous amène sur Blossom ?",

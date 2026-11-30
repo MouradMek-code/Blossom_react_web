@@ -51,8 +51,16 @@ export function clearAuth() {
 
 // Log out and forget everything this visit kept (filters, sign-up draft).
 export function clearSession() {
-  clearAuth();
+  logOut();
   safe(() => sessionStorage.clear());
+}
+
+// Logging out: the login goes, and any sign-up started in this browser
+// (it holds personal details).
+export function logOut() {
+  clearAuth();
+  safe(() => localStorage.removeItem("signup_draft"));
+  safe(() => sessionStorage.removeItem("signup_draft"));
 }
 
 // The box's last answer on this browser (yes unless they unticked it).

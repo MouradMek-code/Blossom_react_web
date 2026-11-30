@@ -25,7 +25,8 @@
     "trustLine": "حيث تبدأ هي دائماً أولاً 💌",
     "carousel": "الحب يجد الجميع 🌸",
     "langBadge": "🌍 جديد · المواعدة مع تعلم اللغات",
-    "ctaSpots": "استكشف أماكن المواعيد"
+    "ctaSpots": "استكشف أماكن المواعيد",
+    "ctaContinue": "متابعة التسجيل ❤️"
   },
   "login": {
     "title": "تسجيل الدخول",
@@ -373,7 +374,18 @@
     "photoReport": "إبلاغ",
     "photoClose": "إغلاق",
     "photoOpen": "فتح الصورة",
-    "newBelow": "رسائل جديدة"
+    "newBelow": "رسائل جديدة",
+    "reply": "رد",
+    "replyingTo": "رد على {{name}}",
+    "replyCancel": "إلغاء الرد",
+    "replyMissing": "الرسالة لم تعد متاحة",
+    "react": "تفاعل",
+    "reactFailed": "تعذّر إضافة تفاعلك. يرجى المحاولة مرة أخرى.",
+    "reactionLabel": "تفاعل {{emoji}}",
+    "nudgeTitle": "يبدو أنكما متفاهمان 💬",
+    "nudgeText": "لماذا لا تلتقي بـ{{name}}؟ اقترح مكانًا للموعد، بعض الأماكن تقدم هدية صغيرة لكما 🎁",
+    "nudgeButton": "اقترح مكانًا",
+    "nudgeLater": "ليس الآن"
   },
   "location": {
     "title": "أين تسكن؟",
@@ -471,7 +483,13 @@
     "emptyTitle": "لقد رأيت الجميع!",
     "emptyText": "ينضم أشخاص جدد كل يوم. حدّث الصفحة لترى الجدد.",
     "noMatchTitle": "لا أحد يطابق الفلاتر",
-    "noMatchText": "وسّع بحثك: مع فلاتر أقل سيظهر أشخاص أكثر."
+    "noMatchText": "وسّع بحثك: مع فلاتر أقل سيظهر أشخاص أكثر.",
+    "lang_exchange": "✨ تبادل مثالي: {{teach}} منك و{{learn}} من {{name}}",
+    "lang_teach": "🎓 {{teach}}: أنت تتحدثها، و{{name}} في طور تعلّمها",
+    "lang_learn": "🎓 {{learn}}: من لغات {{name}}، وأنت تتعلمها",
+    "lang_shared": "🗣️ كلاكما يتحدث {{shared}}",
+    "pass": "تخطٍّ",
+    "undoLabel": "استرجع آخر ملف تجاوزته"
   },
   "connection": {
     "question": "ما الذي أتى بك إلى Blossom؟",

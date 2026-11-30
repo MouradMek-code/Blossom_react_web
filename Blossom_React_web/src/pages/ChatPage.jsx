@@ -21,6 +21,49 @@ import { getAuth } from "../api/session";
 
 // While the box is changing, "typing..." is sent at most this often.
 const TYPING_EVERY_MS = 3000;
+// What a message can get as a reaction (the server has the same list).
+const REACTIONS = ["❤️", "😂", "😮", "😢", "👍"];
+// Messages each before the chat suggests meeting at a date spot.
+const NUDGE_AFTER = 10;
+
+// A quoted message in one line: its text, "📷 Photo" or the spot's name.
+function snippetOf(message, t) {
+  if (!message) return t("messages.replyMissing");
+  if (message.image_url || message.photo) return t("messages.photo");
+  if (message.date_spot) return `📍 ${message.date_spot.name}`;
+  return message.content || "";
+}
+
+function nudgeKey(conversationId) {
+  return `spotNudgeOff:${conversationId}`;
+}
+
+function readNudgeOff(conversationId) {
+  try {
+    return localStorage.getItem(nudgeKey(conversationId)) === "1";
+  } catch {
+    return false;
+  }
+}
+
+// After a good back-and-forth: from chatting to meeting.
+function SpotNudge({ name, onSuggest, onLater }) {
+  const { t } = useTranslation();
+  return (
+    <div className={styles.nudge} role="note">
+      <strong className={styles.nudgeTitle}>{t("messages.nudgeTitle")}</strong>
+      <p className={styles.nudgeText}>{t("messages.nudgeText", { name })}</p>
+      <div className={styles.nudgeActions}>
+        <button type="button" className={styles.nudgeBtn} onClick={onSuggest}>
+          📍 {t("messages.nudgeButton")}
+        </button>
+        <button type="button" className={styles.nudgeLater} onClick={onLater}>
+          {t("messages.nudgeLater")}
+        </button>
+      </div>
+    </div>
+  );
+}
 
 // A photo in the chat. Theirs stays blurred until clicked - nobody gets a
 // picture in their face they didn't choose to see; then a click opens it big.
@@ -266,6 +309,15 @@ function ChatPage() {
   const shownCount = useRef(0);
   const [newBelow, setNewBelow] = useState(false);
   const inputRef = useRef(null);
+  // Answering one message (↩ next to it).
+  const [replyTo, setReplyTo] = useState(null);
+  // On a touch screen, the message tapped shows its ☺ and ↩ buttons; the
+  // emoji choice opened from ☺; a tapped quote's original, flashing.
+  const [selectedId, setSelectedId] = useState(null);
+  const [pickerFor, setPickerFor] = useState(null);
+  const [flashId, setFlashId] = useState(null);
+  // "Suggest a date spot?" closed with "Not now" in this chat.
+  const [nudgeOff, setNudgeOff] = useState(() => readNudgeOff(conversationId));
   // Mirrors `text` synchronously. A double click fires send twice before React
   // re-renders, and both calls would otherwise read the same text and post it
   // twice; reading and clearing through the ref lets only the first through.
@@ -402,12 +454,34 @@ function ChatPage() {
     }
   }
 
-  // Another conversation: start at its newest message.
+  // Another conversation: start at its newest message, nothing half-done
+  // from the last one.
   useEffect(() => {
     atBottom.current = true;
     shownCount.current = 0;
     setNewBelow(false);
+    setReplyTo(null);
+    setSelectedId(null);
+    setPickerFor(null);
+    setNudgeOff(readNudgeOff(conversationId));
   }, [conversationId]);
+
+  // The emoji choice closes with a click elsewhere, or Escape.
+  useEffect(() => {
+    if (pickerFor == null) return undefined;
+    const onDown = (e) => {
+      if (!e.target.closest(`.${styles.msgActions}`)) setPickerFor(null);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") setPickerFor(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [pickerFor]);
 
   useEffect(() => {
     const count = messages.length + pending.length;
@@ -443,8 +517,10 @@ function ChatPage() {
 
     const tempId = `pending-${Date.now()}-${Math.random()}`;
     const afterId = messages.reduce((max, m) => Math.max(max, Number(m.id) || 0), 0);
+    const replying = replyTo;
+    setReplyTo(null);
     atBottom.current = true; // your own message: always shown
-    setPending((cur) => [...cur, { id: tempId, content, afterId }]);
+    setPending((cur) => [...cur, { id: tempId, content, afterId, reply_to_id: replying?.id }]);
 
     const result = await postJson(`${BASE_URL}/messages/conversation/${conversationId}`, {
       method: "POST",
@@ -452,18 +528,73 @@ function ChatPage() {
         Authorization: `Bearer ${token}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ content }),
+      body: JSON.stringify({ content, reply_to_id: replying?.id }),
     });
 
     setPending((cur) => cur.filter((m) => m.id !== tempId));
     if (!result.ok) {
       setError(result.message);
       if (!textRef.current) updateText(content);
+      if (replying) setReplyTo(replying);
       return;
     }
     setMessages((cur) =>
       cur.some((m) => m.id === result.data.id) ? cur : [...cur, result.data],
     );
+  }
+
+  // A reaction on their message (null takes it back). Shown at once; put
+  // back as it was if the server says no.
+  async function react(message, emoji) {
+    setPickerFor(null);
+    if (!message || message.pending) return;
+    const before = message.reaction ?? null;
+    const put = (value) => setMessages((cur) => cur.map((m) => (m.id === message.id ? { ...m, reaction: value } : m)));
+    put(emoji);
+    const result = await postJson(`${BASE_URL}/messages/${message.id}/reaction`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ emoji }),
+    });
+    if (!result.ok) {
+      put(before);
+      setError(t("messages.reactFailed"));
+    }
+  }
+
+  function startReply(message) {
+    if (!message || message.pending) return;
+    setReplyTo(message);
+    setSelectedId(null);
+    setPickerFor(null);
+    inputRef.current?.focus();
+  }
+
+  // A quote clicked: to the message it answers, which flashes.
+  function jumpTo(id) {
+    const target = document.getElementById(`msg-${id}`);
+    if (!target) return;
+    atBottom.current = false;
+    autoScrollUntil.current = 0;
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    setFlashId(id);
+    setTimeout(() => setFlashId((cur) => (cur === id ? null : cur)), 1600);
+  }
+
+  // A tap on a message (touch screens) shows its ☺ and ↩; links, buttons and
+  // photos inside keep their own click.
+  function onBubbleClick(e, message) {
+    if (e.target.closest("a, button")) return;
+    setSelectedId((cur) => (cur === message.id ? null : message.id));
+  }
+
+  function hideNudge() {
+    setNudgeOff(true);
+    try {
+      localStorage.setItem(nudgeKey(conversationId), "1");
+    } catch {
+      // Not saved: it just shows again next time.
+    }
   }
 
   // Photos wait until both have written (the server says so on each poll).
@@ -522,6 +653,35 @@ function ChatPage() {
       : null;
   // Under the name: "typing..." or "Active 5 min ago".
   const presence = typing ? t("messages.typing") : activeLabel(lastActiveAt, t);
+  // For the quotes above replies.
+  const byId = new Map(messages.map((m) => [m.id, m]));
+  const isMineMessage = (m) => Boolean(m?.pending) || Number(m?.sender_profile_id) === Number(profileId);
+  const nameOf = (m) => (isMineMessage(m) ? t("messages.you") : partner?.first_name || "");
+  // A good back-and-forth and no date spot yet: "Suggest a date spot?".
+  const mineCount = messages.filter((m) => Number(m.sender_profile_id) === Number(profileId)).length;
+  const theirCount = messages.length - mineCount;
+  const showNudge =
+    Boolean(partner) &&
+    !nudgeOff &&
+    !waitingForHer &&
+    mineCount >= NUDGE_AFTER &&
+    theirCount >= NUDGE_AFTER &&
+    !messages.some((m) => m.date_spot_id || m.date_spot);
+
+  // The quote above a reply: who, and what they said.
+  const quoteOf = (message, mine) =>
+    message.reply_to_id ? (
+      <button
+        type="button"
+        className={`${styles.quote} ${mine ? styles.quoteMine : styles.quoteTheirs}`}
+        onClick={() => jumpTo(message.reply_to_id)}
+      >
+        <span className={styles.quoteName}>
+          {byId.has(message.reply_to_id) ? nameOf(byId.get(message.reply_to_id)) : ""}
+        </span>
+        <span className={styles.quoteText}>{snippetOf(byId.get(message.reply_to_id), t)}</span>
+      </button>
+    ) : null;
 
   const page = (
     <>
@@ -618,20 +778,36 @@ function ChatPage() {
                 </div>
               )}
               <div
-                className={`${styles.row} ${isMine ? styles.right : styles.left}`}
+                id={`msg-${message.id}`}
+                className={`${styles.row} ${isMine ? styles.right : styles.left} ${
+                  message.reaction ? styles.rowReacted : ""
+                } ${selectedId === message.id || pickerFor === message.id ? styles.rowSelected : ""}`}
               >
                 <div
                   className={`${styles.bubble} ${
                     isMine ? styles.mine : styles.theirs
-                  } ${message.date_spot ? styles.bubbleInvite : ""} ${isPhoto ? styles.bubblePhoto : ""}`}
+                  } ${message.date_spot ? styles.bubbleInvite : ""} ${isPhoto ? styles.bubblePhoto : ""} ${
+                    flashId === message.id ? styles.bubbleFlash : ""
+                  }`}
+                  onClick={(e) => onBubbleClick(e, message)}
+                  // Double click on theirs: ❤️ (again: takes it back).
+                  onDoubleClick={
+                    !isMine && !isPhoto && !message.date_spot
+                      ? () => react(message, message.reaction === "❤️" ? null : "❤️")
+                      : undefined
+                  }
+                  onMouseDown={(e) => {
+                    if (e.detail > 1 && !isMine) e.preventDefault(); // no word selected by the double click
+                  }}
                 >
+                  {quoteOf(message, isMine)}
                   {isPhoto ? (
                     <PhotoMessage
                       message={message}
                       mine={isMine}
                       revealed={revealed.has(message.id)}
                       onReveal={() => setRevealed((cur) => new Set(cur).add(message.id))}
-                      onOpen={() => setViewer({ url: message.image_url, mine: isMine })}
+                      onOpen={() => setViewer({ url: message.image_url, mine: isMine, id: message.id })}
                     />
                   ) : message.date_spot ? (
                     <InviteCard
@@ -647,6 +823,54 @@ function ChatPage() {
                   <time className={styles.time} dateTime={message.created_at}>
                     {clockTime(message.created_at)}
                   </time>
+                  {message.reaction && (
+                    <span
+                      className={`${styles.reactionBadge} ${isMine ? styles.reactionOnMine : styles.reactionOnTheirs}`}
+                      aria-label={t("messages.reactionLabel", { emoji: message.reaction })}
+                    >
+                      {message.reaction}
+                    </span>
+                  )}
+                </div>
+                {/* ☺ (theirs) and ↩ beside the message: on hover, or once tapped. */}
+                <div className={styles.msgActions}>
+                  {!isMine && (
+                    <button
+                      type="button"
+                      className={styles.msgAction}
+                      onClick={() => setPickerFor((cur) => (cur === message.id ? null : message.id))}
+                      aria-label={t("messages.react")}
+                      aria-expanded={pickerFor === message.id}
+                      title={t("messages.react")}
+                    >
+                      <Icon name="smile" size={17} />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className={styles.msgAction}
+                    onClick={() => startReply(message)}
+                    aria-label={t("messages.reply")}
+                    title={t("messages.reply")}
+                  >
+                    <Icon name="corner-up-left" size={17} />
+                  </button>
+                  {pickerFor === message.id && (
+                    <div className={styles.picker} role="menu">
+                      {REACTIONS.map((emoji) => (
+                        <button
+                          key={emoji}
+                          type="button"
+                          role="menuitem"
+                          className={`${styles.pickerEmoji} ${message.reaction === emoji ? styles.pickerEmojiOn : ""}`}
+                          onClick={() => react(message, message.reaction === emoji ? null : emoji)}
+                          aria-label={t("messages.reactionLabel", { emoji })}
+                        >
+                          {emoji}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
               {message.id === statusId && (
@@ -681,12 +905,21 @@ function ChatPage() {
                 </div>
               ) : (
                 <div className={`${styles.bubble} ${styles.mine} ${styles.pending}`}>
+                  {quoteOf(message, true)}
                   {message.content}
                   <span className={styles.pendingStatus}>{t("messages.sending")}</span>
                 </div>
               )}
             </div>
           ))}
+
+          {showNudge && (
+            <SpotNudge
+              name={partner?.first_name || ""}
+              onSuggest={() => setSuggestOpen(true)}
+              onLater={hideNudge}
+            />
+          )}
 
           {typing && (
             <div
@@ -728,6 +961,24 @@ function ChatPage() {
               )}
               <button type="button" onClick={() => setNotice(null)}>OK</button>
             </div>
+          </div>
+        )}
+
+        {replyTo && (
+          <div className={styles.replyBar}>
+            <span className={styles.replyBarLine} aria-hidden="true" />
+            <span className={styles.replyBarBody}>
+              <strong className={styles.replyBarTitle}>{t("messages.replyingTo", { name: nameOf(replyTo) })}</strong>
+              <span className={styles.replyBarText}>{snippetOf(replyTo, t)}</span>
+            </span>
+            <button
+              type="button"
+              className={styles.replyBarClose}
+              onClick={() => setReplyTo(null)}
+              aria-label={t("messages.replyCancel")}
+            >
+              <Icon name="x" size={18} />
+            </button>
           </div>
         )}
 
@@ -800,6 +1051,36 @@ function ChatPage() {
                 <Icon name="x" size={26} />
               </button>
             </div>
+            {viewer.id && (
+              // A photo can be loved and answered too.
+              <div className={styles.viewerBottom} onClick={(e) => e.stopPropagation()}>
+                {!viewer.mine && (
+                  <button
+                    type="button"
+                    className={styles.viewerHeart}
+                    onClick={() => {
+                      const photo = byId.get(viewer.id);
+                      react(photo, photo?.reaction === "❤️" ? null : "❤️");
+                    }}
+                    aria-label={t("messages.react")}
+                  >
+                    {byId.get(viewer.id)?.reaction === "❤️" ? "❤️" : "🤍"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={styles.viewerAction}
+                  onClick={() => {
+                    const photo = byId.get(viewer.id);
+                    setViewer(null);
+                    startReply(photo);
+                  }}
+                >
+                  <Icon name="corner-up-left" size={18} />
+                  {t("messages.reply")}
+                </button>
+              </div>
+            )}
           </div>
         )}
 

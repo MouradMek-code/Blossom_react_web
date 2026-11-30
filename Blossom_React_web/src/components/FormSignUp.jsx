@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { VenueNotice } from "./NoAccount";
 import styles from "./FormSignUp.module.css";
 import styles2 from "./VerifyPhone.module.css";
 import { BASE_URL } from "../api/config";
-import { saveSignupDraft, clearSignupDraft } from "../api/signupDraft";
+import { getSignupDraft, saveSignupDraft, clearSignupDraft } from "../api/signupDraft";
 import { postJson } from "../api/errors";
 import { MIN_PASSWORD, isUsernameTaken, needsCodeAgain, signupError } from "../api/signupErrors";
 import { useTranslation } from "react-i18next";
@@ -19,6 +19,20 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
   const [phoneNumber, setPhoneNumber] = useState(prefill?.phoneNumber || "");
   const [dateOfBirth, setDateOfBirth] = useState(prefill?.dateOfBirth || "");
   const [submitting, setSubmitting] = useState(false);
+
+  // What's typed so far (never the password): leaving now and coming back
+  // brings the form back filled in, as in the app.
+  useEffect(() => {
+    if (verify) return undefined;
+    const timer = setTimeout(() => {
+      if (username || email || phoneNumber || dateOfBirth) {
+        saveSignupDraft({ stage: "form", username, email, phoneNumber, dateOfBirth });
+      } else if (getSignupDraft()?.stage === "form") {
+        clearSignupDraft();
+      }
+    }, 400);
+    return () => clearTimeout(timer);
+  }, [verify, username, email, phoneNumber, dateOfBirth]);
 
   function FormHandler(e) {
     e.preventDefault();
@@ -80,7 +94,6 @@ function FormSignUp({ setRegistered, error, setError, verify, setVerified, prefi
       // straight at the verification screen if the user leaves now.
       saveSignupDraft({ stage: "verify_otp", username: name, email: mail, phoneNumber: phone, dateOfBirth });
       setVerified((c) => !c);
-      startSession(result.data.access_token);
     }
     SignUp();
   }

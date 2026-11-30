@@ -11,7 +11,7 @@ import { Icon } from "../ui";
 import { getThemeMode, setThemeMode } from "../api/theme";
 import i18n from "../i18n";
 import styles from "./Settings.module.css";
-import { getAuth, clearAuth, clearSession } from "../api/session";
+import { getAuth, logOut, clearSession } from "../api/session";
 
 const LANGUAGES = [
   { code: "en", label: "English" },
@@ -101,7 +101,7 @@ function Settings() {
 
   function handleLogout() {
     if (!window.confirm(t("settings.logoutTitle"))) return;
-    clearAuth();
+    logOut();
     navigate("/login");
   }
 

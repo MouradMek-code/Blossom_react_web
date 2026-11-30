@@ -3,6 +3,7 @@ import styles from "./StartHome.module.css";
 import { useTranslation } from "react-i18next";
 import NavIcon from "./NavIcon";
 import { getAuth } from "../api/session";
+import { hasSignupToFinish } from "../api/signupDraft";
 
 function StartHome() {
   const { t } = useTranslation();
@@ -20,7 +21,8 @@ function StartHome() {
       <div className={styles.actions}>
         {istokenundefined === true && (
           <Link to="/sign_up" className={styles.cta}>
-            {t("home.cta")}
+            {/* A sign-up started here and not finished: pick it back up. */}
+            {hasSignupToFinish() ? t("home.ctaContinue") : t("home.cta")}
           </Link>
         )}
         <Link to="/date-spots" className={styles.ctaSpots}>

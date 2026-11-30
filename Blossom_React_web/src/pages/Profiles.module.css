@@ -469,3 +469,94 @@
   margin-bottom: 12px !important;
 }
 
+
+/* ---- Pass, Undo and the language match ---- */
+.toolbarActions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.undoButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--text-soft);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: color 0.18s var(--ease), border-color 0.18s var(--ease);
+}
+
+.undoButton:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* Next to the heart: not for me. */
+.passButton {
+  position: absolute;
+  top: 20px;
+  right: 82px;
+  width: 46px;
+  height: 46px;
+  border: none;
+  border-radius: 50%;
+  background: var(--dk-glass-92, rgba(255, 255, 255, 0.92));
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: transform 0.3s var(--ease);
+}
+
+.passButton:hover {
+  transform: scale(1.1);
+}
+
+.passButton:active {
+  transform: scale(0.95);
+}
+
+/* "✨ Perfect exchange…" on the photo. */
+.langMatch {
+  display: inline-block;
+  margin: 10px 0 0;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.22);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+/* Brought back with Undo. */
+.cardReturning {
+  animation: cardReturn 0.45s var(--ease);
+}
+
+@keyframes cardReturn {
+  from {
+    opacity: 0;
+    transform: translateX(-40px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cardReturning {
+    animation: none;
+  }
+}

@@ -1,8 +1,8 @@
 import {
   AlertTriangle, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, Briefcase, Calendar, Camera, Check,
-  ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Coffee, Compass, Eye, EyeOff, Flag, Gift, Globe, Heart, HelpCircle, Image,
+  ChevronDown, ChevronLeft, ChevronRight, CircleCheck, Clock, Coffee, Compass, CornerUpLeft, Eye, EyeOff, Flag, Gift, Globe, Heart, HelpCircle, Image,
   Hourglass, Info, Key, LifeBuoy, Lock, LogOut, Mail, Map, MapPin, MessageCircle, Moon, Navigation, Pencil, Plus,
-  RefreshCw, Search, Send, Settings, Share2, Shield, Slash, SlidersHorizontal, Smartphone, Star, Sun, Trash2, User, Users, Wrench, X,
+  RefreshCw, RotateCcw, Search, Send, Settings, Share2, Shield, Slash, SlidersHorizontal, Smartphone, Smile, Star, Sun, Trash2, User, Users, Wrench, X,
 } from "lucide-react";
 
 // Blossom's one icon set: Lucide line icons (the app uses Feather, the same
@@ -27,6 +27,7 @@ const ICONS = {
   clock: Clock,
   coffee: Coffee,
   compass: Compass,
+  "corner-up-left": CornerUpLeft,
   "edit-2": Pencil,
   eye: Eye,
   "eye-off": EyeOff,
@@ -48,10 +49,12 @@ const ICONS = {
   "message-circle": MessageCircle,
   moon: Moon,
   smartphone: Smartphone,
+  smile: Smile,
   sun: Sun,
   navigation: Navigation,
   plus: Plus,
   "refresh-cw": RefreshCw,
+  "rotate-ccw": RotateCcw,
   search: Search,
   send: Send,
   settings: Settings,

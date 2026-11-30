@@ -62,6 +62,14 @@ function SignUp() {
             phoneNumber: draft.phoneNumber,
             dateOfBirth: draft.dateOfBirth,
           });
+        } else if (draft?.stage === "form") {
+          // The form as they left it (never the password).
+          setPrefill({
+            username: draft.username,
+            email: draft.email,
+            phoneNumber: draft.phoneNumber,
+            dateOfBirth: draft.dateOfBirth,
+          });
         }
         setCheckingResume(false);
         return;

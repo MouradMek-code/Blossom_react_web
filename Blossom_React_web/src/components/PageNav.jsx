@@ -7,7 +7,7 @@ import NavIcon from "./NavIcon";
 import { BASE_URL } from "../api/config";
 import i18n from "../i18n";
 import { formatDeadline } from "../api/offers";
-import { getAuth, clearAuth } from "../api/session";
+import { getAuth, logOut } from "../api/session";
 
 const LANGUAGES = [
   { code: "en", label: "EN", name: "English" },
@@ -151,7 +151,7 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
 
   function HandleLogOut() {
     if (!window.confirm(t("settings.logoutTitle"))) return;
-    clearAuth();
+    logOut();
     setToken(null);
     setAccountOpen(false);
     setMenuOpen(false);

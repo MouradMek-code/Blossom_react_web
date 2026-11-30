@@ -25,7 +25,8 @@
     "trustLine": "Where she always makes the first move 💌",
     "carousel": "Love finds everyone 🌸",
     "langBadge": "🌍 NEW · Language Learning Dating",
-    "ctaSpots": "Explore date spots"
+    "ctaSpots": "Explore date spots",
+    "ctaContinue": "Continue my sign-up ❤️"
   },
   "login": {
     "title": "LOGIN HERE",
@@ -373,7 +374,18 @@
     "photoReport": "Report",
     "photoClose": "Close",
     "photoOpen": "Open the photo",
-    "newBelow": "New messages"
+    "newBelow": "New messages",
+    "reply": "Reply",
+    "replyingTo": "Replying to {{name}}",
+    "replyCancel": "Cancel reply",
+    "replyMissing": "Message no longer available",
+    "react": "React",
+    "reactFailed": "Couldn't add your reaction. Please try again.",
+    "reactionLabel": "Reaction {{emoji}}",
+    "nudgeTitle": "You two seem to get along 💬",
+    "nudgeText": "Why not meet {{name}}? Suggest a date spot. Some have a little gift for you both 🎁",
+    "nudgeButton": "Suggest a spot",
+    "nudgeLater": "Not now"
   },
   "location": {
     "title": "Where do you live?",
@@ -471,7 +483,13 @@
     "emptyTitle": "You've seen everyone!",
     "emptyText": "New people join every day. Refresh to see who's new.",
     "noMatchTitle": "No matches for your filters",
-    "noMatchText": "Try widening your search - more people may appear with fewer filters."
+    "noMatchText": "Try widening your search - more people may appear with fewer filters.",
+    "lang_exchange": "✨ Perfect exchange: you teach {{teach}}, {{name}} teaches {{learn}}",
+    "lang_teach": "🎓 {{name}} is learning {{teach}}, which you speak",
+    "lang_learn": "🎓 {{name}} speaks {{learn}}, which you're learning",
+    "lang_shared": "🗣️ You both speak {{shared}}",
+    "pass": "Pass",
+    "undoLabel": "Bring back the last profile you passed"
   },
   "connection": {
     "question": "What brings you to Blossom?",

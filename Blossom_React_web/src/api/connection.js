@@ -35,6 +35,34 @@ export function languagesLine(profile) {
   return parts.join("  ·  ");
 }
 
+// What two people's languages give each other - the badge on a card:
+//   "exchange": each speaks what the other is learning (the best case)
+//   "teach":    they're learning a language you speak
+//   "learn":    they speak a language you're learning
+//   "shared":   a language you both speak (not English: nearly everyone has it)
+// null when nothing lines up. Names as saved ("French").
+const TOO_COMMON = new Set(["english"]);
+
+export function languageMatch(me, them) {
+  if (!me || !them) return null;
+  const names = (list) =>
+    (list || []).map((l) => String(l?.language_name || l || "").trim()).filter(Boolean);
+  const has = (list) => {
+    const set = new Set(list.map((n) => n.toLowerCase()));
+    return (name) => set.has(name.toLowerCase());
+  };
+  const iSpeak = has(names(me.languages));
+  const iLearn = has(names(me.learning_languages));
+  const theySpeak = names(them.languages);
+  const teach = names(them.learning_languages).find(iSpeak);
+  const learn = theySpeak.find(iLearn);
+  if (teach && learn) return { kind: "exchange", teach, learn };
+  if (teach) return { kind: "teach", teach };
+  if (learn) return { kind: "learn", learn };
+  const shared = theySpeak.find((name) => iSpeak(name) && !TOO_COMMON.has(name.toLowerCase()));
+  return shared ? { kind: "shared", shared } : null;
+}
+
 // The sign-up questions that apply: someone here only for language exchange
 // skips the dating ones (marked "for" in questions.json).
 export function questionsFor(questions, connectionType) {
