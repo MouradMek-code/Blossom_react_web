@@ -225,7 +225,8 @@ function Profiles() {
       setLiked((cur) => new Set(cur).add(profile.id));
       setUndoStack([]);
       // The match moment stays until they choose: write, or keep browsing.
-      if (data.matched) setMatchedProfile(profile);
+      // "Send a message" then opens this chat straight away.
+      if (data.matched) setMatchedProfile({ ...profile, conversationId: data.conversation_id });
     } catch (err) {}
   }
 
@@ -343,6 +344,7 @@ function Profiles() {
         them={matchedProfile}
         onClose={closeMatch}
         youWriteFirst={firstMove(ownProfile, matchedProfile) === "you"}
+        theyWriteFirst={firstMove(ownProfile, matchedProfile) === "them"}
       />
 
       <PageNav />

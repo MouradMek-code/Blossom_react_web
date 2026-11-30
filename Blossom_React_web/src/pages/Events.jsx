@@ -9,6 +9,7 @@ import { IMG } from "../api/images";
 import { EVENT_KINDS, KIND_EMOJI, KIND_GRADIENT, eventDay, eventWhen } from "../api/events";
 import styles from "./Events.module.css";
 import { getAuth } from "../api/session";
+import GoOutSwitch from "../components/GoOutSwitch";
 
 function authHeaders() {
   const token = getAuth("token");
@@ -59,6 +60,7 @@ export default function Events() {
   return (
     <div className={styles.page}>
       <PageNav />
+      <GoOutSwitch />
       <header className={styles.hero}>
         <p className={styles.eyebrow}>Blossom</p>
         <h1 className={styles.title}>📅 {t("events.title")}</h1>

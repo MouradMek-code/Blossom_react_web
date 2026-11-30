@@ -1345,7 +1345,9 @@
     "matchText": "You both liked each other",
     "title": "People who like you",
     "empty": "No likes yet - check back soon!",
-    "likeBack": "Like back"
+    "likeBack": "Like back",
+    "intro": "These people liked you. Like them back and you can start chatting straight away 💬",
+    "openChat": "Open the chat"
   },
   "spotsWall": {
     "title": "Spots for dating",

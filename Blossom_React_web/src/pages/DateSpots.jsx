@@ -28,6 +28,7 @@ import {
 import { Icon } from "../ui";
 import styles from "./DateSpots.module.css";
 import { getAuth, setAuth } from "../api/session";
+import GoOutSwitch from "../components/GoOutSwitch";
 
 // Fire-and-forget engagement tracking. Never block or surface errors: a missed
 // count must never get in the way of the user opening a place.
@@ -651,6 +652,7 @@ function DateSpots() {
     <>
       <div className={styles.page}>
         <PageNav />
+        <GoOutSwitch />
 
         <header className={styles.hero}>
           <p className={styles.eyebrow}>{t("dateSpots.eyebrow")}</p>

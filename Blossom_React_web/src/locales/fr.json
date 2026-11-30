@@ -1345,7 +1345,9 @@
     "matchText": "Vous vous êtes likés tous les deux",
     "title": "Ces personnes vous aiment",
     "empty": "Pas encore de like - revenez bientôt !",
-    "likeBack": "Liker aussi"
+    "likeBack": "Liker aussi",
+    "intro": "Ces personnes vous ont liké. Likez-les en retour et vous pourrez discuter tout de suite 💬",
+    "openChat": "Ouvrir la discussion"
   },
   "spotsWall": {
     "title": "Des lieux pour vos rendez-vous",

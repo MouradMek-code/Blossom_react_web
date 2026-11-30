@@ -1,5 +1,5 @@
-/* "Likes you": a header with a back arrow, then a grid of photo cards, each
-   with a "Like back" button. */
+/* "Likes you" (a tab of its own): a title, one line on what to do, then a
+   grid of photo cards, each with a "Like back" button. */
 .head {
   display: flex;
   align-items: center;
@@ -189,5 +189,21 @@
 
   .imageWrapper {
     height: 380px;
+  }
+}
+
+/* "Like them back and you can start chatting..." */
+.intro {
+  max-width: 1280px;
+  margin: 6px auto 0;
+  padding: 0 40px;
+  font-size: 1rem;
+  line-height: 1.5;
+  color: var(--text-soft);
+}
+
+@media (max-width: 768px) {
+  .intro {
+    padding: 0 12px;
   }
 }

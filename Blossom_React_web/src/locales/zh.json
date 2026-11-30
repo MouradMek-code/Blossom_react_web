@@ -1345,7 +1345,9 @@
     "matchText": "你们互相喜欢",
     "title": "喜欢你的人",
     "empty": "还没有人喜欢你 - 稍后再来看看！",
-    "likeBack": "回喜欢"
+    "likeBack": "回喜欢",
+    "intro": "这些人喜欢了你。回喜欢后就能马上开始聊天 💬",
+    "openChat": "打开聊天"
   },
   "spotsWall": {
     "title": "约会好去处",

@@ -92,11 +92,13 @@ function LanguageMenu({ lang, onPick, label }) {
 // you" is the heart next to the account button (and a circle atop Chats). Shown
 // as links in the bar on a computer and as a bar of tabs at the bottom on a
 // phone - the same five the app has.
+// The same five as the app: the people who like you have a tab of their own,
+// and events sit with the date spots (a Spots | Events switch on both pages).
 const TABS = [
   { to: "/profiles", icon: "browse", label: "tabs.browse" },
-  { to: "/date-spots", icon: "spots", label: "tabs.spots" },
-  { to: "/events", icon: "events", label: "tabs.events" },
+  { to: "/liked_you", icon: "likes", label: "tabs.likes", badge: "likes" },
   { to: "/messages", icon: "chats", label: "tabs.chats", badge: "chats" },
+  { to: "/date-spots", icon: "spots", label: "tabs.spots", also: ["/events"] },
   { to: "/profile", icon: "profile", label: "tabs.profile" },
 ];
 
@@ -145,9 +147,12 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
   const showTabBar = isLoggedInNav && !hideTabBar;
   // New matches and unread chats both live on the chats tab.
   const chatsBadge = counts.messages + counts.matches;
-  // On the Likes page they're being seen: no number on the heart.
-  const onLikesPage = useLocation().pathname === "/liked_you";
+  // On the Likes page they're being seen: no number on the tab.
+  const pathname = useLocation().pathname;
+  const onLikesPage = pathname === "/liked_you";
   const likesBadge = onLikesPage ? 0 : counts.likes;
+  // The Spots tab is also lit on the events pages (they share it).
+  const alsoHere = (tab) => (tab.also || []).some((path) => pathname.startsWith(path));
 
   function HandleLogOut() {
     if (!window.confirm(t("settings.logoutTitle"))) return;
@@ -258,7 +263,7 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
   }, [navigate]);
 
   function badgeFor(tab) {
-    if (tab.badge === "likes") return counts.likes;
+    if (tab.badge === "likes") return likesBadge;
     if (tab.badge === "chats") return chatsBadge;
     return 0;
   }
@@ -273,7 +278,11 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
             <ul className={styles.mainLinks}>
               {TABS.filter((tab) => tab.to !== "/profile").map((tab) => (
                 <li key={tab.to} className={styles.mainLinkItem}>
-                  <NavLink to={tab.to} className={styles.mainLink} onClick={closeMenu}>
+                  <NavLink
+                    to={tab.to}
+                    className={({ isActive }) => `${styles.mainLink} ${isActive || alsoHere(tab) ? "active" : ""}`}
+                    onClick={closeMenu}
+                  >
                     <NavIcon name={tab.icon} size={18} />
                     {t(tab.label)}
                   </NavLink>
@@ -285,19 +294,6 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
                 </li>
               ))}
             </ul>
-          )}
-
-          {isLoggedInNav && (
-            <NavLink
-              to="/liked_you"
-              className={styles.heartBtn}
-              aria-label={t("messages.heartLabel")}
-              title={t("messages.heartLabel")}
-              onClick={closeMenu}
-            >
-              <NavIcon name="likes" size={20} />
-              {likesBadge > 0 && <span className={styles.badge}>{likesBadge > 9 ? "9+" : likesBadge}</span>}
-            </NavLink>
           )}
 
           {isLoggedInNav && (
@@ -453,7 +449,7 @@ function PageNav({ minimal = false, hideTabBar = false, overlay = false }) {
             <NavLink
               key={tab.to}
               to={tab.to}
-              className={({ isActive }) => `${styles.tab} ${isActive ? styles.tabActive : ""}`}
+              className={({ isActive }) => `${styles.tab} ${isActive || alsoHere(tab) ? styles.tabActive : ""}`}
             >
               <span className={styles.tabIcon}>
                 <NavIcon name={tab.icon} size={22} />

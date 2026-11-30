@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import PageNav from "../components/PageNav";
 import MatchCelebration from "../components/MatchCelebration";
@@ -107,7 +107,8 @@ function LikedYou() {
           `error happened on like service : ${data.detail?.[0]?.msg}`,
         );
 
-      if (data.matched) setMatchedProfile(profile);
+      // "Send a message" then opens this chat straight away.
+      if (data.matched) setMatchedProfile({ ...profile, conversationId: data.conversation_id });
       setLikedByProfiles((prev) => (prev || []).filter((p) => p.id !== profile.id));
     } catch (err) {
     } finally {
@@ -125,15 +126,15 @@ function LikedYou() {
         them={matchedProfile}
         onClose={closeMatch}
         youWriteFirst={firstMove(me, matchedProfile) === "you"}
+        theyWriteFirst={firstMove(me, matchedProfile) === "them"}
       />
 
+      {/* A tab of its own (❤️ Likes), like in the app. */}
       <div className={styles.head}>
-        {/* Reached from the "Likes you" circle in Chats. */}
-        <Link to="/messages" className={styles.backLink} aria-label={t("messages.back")}>
-          <Icon name="arrow-left" size={22} />
-        </Link>
         <h1 className={styles.title}>{t("likesYou.title")}</h1>
       </div>
+      {/* What to do here, in one line. */}
+      {likedByProfiles?.length > 0 && <p className={styles.intro}>{t("likesYou.intro")}</p>}
 
       {likedByProfiles === null ? (
         <div className={styles.skeletonWrap}>
