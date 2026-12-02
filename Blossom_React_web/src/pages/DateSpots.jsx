@@ -1143,7 +1143,7 @@ function DateSpots() {
                 </Link>
                 {!selected.offer && (
                   <Link to={`/partner?spot=${selected.id}`} className={`${styles.quickBtn} ${styles.quickGift}`}>
-                    🎁 {t("dateSpots.offerGiftShort")}
+                    🏪 {t("dateSpots.offerGiftShort")}
                   </Link>
                 )}
               </div>
